@@ -49,5 +49,9 @@ Every figure was derived from timing, not from a spec sheet.
 clang++ -O3 -std=c++20 stride.cpp -o stride && ./stride
 ```
 
+`phase2_stride_cache_notes.md` is the full working record: every experiment,
+the reasoning at each step, the benchmarking mistakes, and the 22 questions that
+came up along the way with their answers.
+
 `tasks.md` is the phase plan. `predictions.md` records a hypothesis and a
 predicted result before each change — which is the actual deliverable.
