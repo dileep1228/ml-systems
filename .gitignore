@@ -1,0 +1,14 @@
+# Compiled binaries (no extension, executable)
+stride
+stride_no_vec
+gemm
+bench
+*.o
+*.out
+
+# Build dirs
+build/
+cmake-build-*/
+
+# macOS
+.DS_Store
