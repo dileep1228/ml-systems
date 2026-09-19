@@ -1,5 +1,46 @@
-// General Matrix Multiplication
-// i -> j -> k
+// =============================================================================
+// GEMM v0 — naive i -> j -> k.  The baseline to be embarrassed by.
+//
+// WHY THIS EXISTS
+//   Phase 2 is not about matrix multiplication. It is about installing one
+//   habit before CUDA arrives:
+//
+//       predict -> measure -> find the limiting resource -> change one thing
+//       -> measure again -> explain the difference
+//
+//   This file is step one of that loop: an honest, slow starting number that
+//   every later version is measured against. Optimising without a trustworthy
+//   baseline is just guessing with extra steps.
+//
+// WHAT IT MEASURES
+//   C = A * B for square float matrices, timed at N = 64 .. 1024, reported as
+//   GFLOP/s (2N^3 / seconds) rather than seconds, so sizes are comparable.
+//
+// WHY THE LOOP ORDER IS THE POINT
+//   The inner loop walks k, so it reads:
+//
+//       A[i*N + k]   consecutive k  -> contiguous, one cache line serves 32
+//       B[k*N + j]   consecutive k  -> jumps N floats, a new line every step
+//
+//   B is therefore read down a column in row-major memory. On this machine a
+//   cache line is 128 bytes, so ~97% of every line fetched for B is thrown
+//   away. Identical arithmetic to every other ordering; far worse memory cost.
+//
+//   Clang also refuses to vectorise this loop: B is strided, and the inner
+//   loop carries a reduction dependency on `sum`.
+//
+// HOW THE BENCHMARK EARNS TRUST
+//   - every size runs in ONE binary, so N is a runtime value and clang cannot
+//     specialise each size differently (an earlier version recompiled per N
+//     and was comparing five different programs)
+//   - 7 repeats, median reported
+//   - allocation and initialisation sit outside the timed region
+//   - the checksum consumes C so the optimiser cannot delete the work
+//
+// RESULT ON THIS MACHINE (M2, single core)
+//   N=1024 -> 1.83 GFLOP/s, roughly 1.6% of the ~112 GFLOP/s a P-core can do.
+//   See gemm2.cpp for what fixing only the loop order is worth.
+// =============================================================================
 
 #include <algorithm>
 #include <chrono>

@@ -1,10 +1,44 @@
-// General Matrix Multiplication
+// =============================================================================
+// GEMM v1 — reordered i -> k -> j.  Same arithmetic, 15.4x faster.
 //
-// Previous:
-// i -> j -> k
+// WHY THIS EXISTS
+//   To demonstrate, with numbers, that runtime is not decided by operation
+//   count. This file performs exactly the same 2N^3 floating-point operations
+//   as gemm.cpp, is the same O(N^3), and computes the same result — and is
+//   about fifteen times faster at N = 1024.
 //
-// Current:
-// i -> k -> j
+//   The only change is which array the innermost loop walks.
+//
+// WHAT CHANGED
+//   Hoisting A[i*N + k] into a scalar and looping over j means the inner loop
+//   reads and writes contiguously:
+//
+//       B[k*N + j]   consecutive j -> contiguous
+//       C[i*N + j]   consecutive j -> contiguous
+//       a            loop-invariant, lives in a register
+//
+//   Two consequences. Cache lines are now fully used instead of ~3% used. And
+//   because each j is an independent output element, there is no reduction
+//   dependency, so clang vectorises the loop (width 4, interleave 4).
+//
+//   Cost: C is now accumulated into with +=, so it MUST be zeroed before every
+//   timed run. Forgetting that produces results that grow with each repeat.
+//
+// RESULT ON THIS MACHINE (M2, single core)
+//   N=1024 -> 28.23 GFLOP/s, about 25% of peak.  ijk was 1.83.
+//
+// WHAT LIMITS IT NOW — the reason blocking is next
+//   This ordering still reads the WHOLE of B once for every row of C:
+//
+//       B                  = 4.2 MB
+//       read N=1024 times  = 4.29 GB of traffic
+//       at 62 GB/s         = 69 ms
+//       measured             76 ms
+//
+//   So ~91% of the runtime is explained by B traffic alone. This is no longer
+//   a cache-line-utilisation problem; it is a data-reuse problem, and tiling
+//   is what fixes it. Predicted blocked runtime: 20-40 ms (55-105 GFLOP/s).
+// =============================================================================
 
 #include <algorithm>
 #include <chrono>
