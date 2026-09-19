@@ -49,6 +49,30 @@ Every figure was derived from timing, not from a spec sheet.
 clang++ -O3 -std=c++20 stride.cpp -o stride && ./stride
 ```
 
+### GEMM, so far
+
+Square single-precision matrix multiply, 7-run median, same harness throughout.
+
+| N | `ijk` GFLOP/s | `ikj` GFLOP/s | speed-up |
+| ---: | ---: | ---: | ---: |
+| 64 | 1.64 | 8.85 | 5.4x |
+| 128 | 1.65 | 8.42 | 5.1x |
+| 256 | 2.25 | 11.50 | 5.1x |
+| 512 | 1.98 | 25.10 | 12.7x |
+| 1024 | 1.83 | 28.23 | 15.4x |
+
+Same arithmetic, same O(N^3), same FLOP count — 15x from access order alone.
+`ikj` makes the inner loop stride-1 over both `B` and `C`, which lets the
+compiler vectorise it; clang refuses to vectorise `ijk` because `B` is strided
+and the inner loop carries a reduction dependency.
+
+At N=1024 the reordered version is **bandwidth-bound, not compute-bound**:
+it reads the whole 4.2 MB of `B` once per row of `C`, which is 4.29 GB of
+traffic, and at the measured 62 GB/s that alone accounts for 69 ms of the
+76 ms runtime. Blocking is next, and the prediction is 20-40 ms.
+
+---
+
 `phase2_stride_cache_notes.md` is the full working record: every experiment,
 the reasoning at each step, the benchmarking mistakes, and the 22 questions that
 came up along the way with their answers.

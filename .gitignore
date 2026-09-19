@@ -2,6 +2,7 @@
 stride
 stride_no_vec
 gemm
+gemm2
 bench
 *.o
 *.out
