@@ -143,3 +143,16 @@ int main() {
         );
     }
 }
+
+
+/**
+➜  phase2 git:(main) ✗ clang++ -O3 -std=c++20 gemm2.cpp -o gemm2
+./gemm2
+N = 64 | median = 0.000046500 s | 11.28 GFLOP/s | checksum = 65537.461
+N = 128 | median = 0.000390125 s | 10.75 GFLOP/s | checksum = 521090.938
+N = 256 | median = 0.002958792 s | 11.34 GFLOP/s | checksum = 4205879.500
+N = 512 | median = 0.010672875 s | 25.15 GFLOP/s | checksum = 33619132.000
+N = 1024 | median = 0.077269708 s | 27.79 GFLOP/s | checksum = 268528384.000
+➜  phase2 git:(main) 
+
+ */
