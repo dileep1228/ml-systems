@@ -81,7 +81,7 @@ int main() {
     };
 
     vector<size_t> block_sizes = {
-        8, 16, 32, 64, 128, 1024
+         128, 256, 512, 1024, 2048
     };
 
     const int REPEATS = 7;
@@ -238,4 +238,189 @@ N =  256 | median = 0.001076500 s |  31.17 GFLOP/s | checksum = 4205879.500
 N =  512 | median = 0.010142417 s |  26.47 GFLOP/s | checksum = 33619132.000
 N = 1024 | median = 0.091097875 s |  23.57 GFLOP/s | checksum = 268528384.000
 ➜  phase2 git:(main) ✗ 
+
+
+
+
+gemm3.cpp — V2: tiled ii → kk → jj
+
+Structure:
+
+ii
+  kk
+    jj
+      i
+        k
+          j
+
+with the same inner:
+
+C[i*N+j] += A[i*N+k] * B[k*N+j];
+
+The idea was to see whether square cache blocking improves on the already-fast i-k-j.
+
+N=1024
+BLOCK	GFLOP/s
+8	8.00
+16	12.23
+32	14.42
+64	19.94
+128	23.53
+1024	28.22
+
+This produced a very clear pattern:
+
+larger BLOCK → faster
+
+And:
+
+BLOCK = 1024 = N
+
+means essentially one tile, so it collapses back to ordinary i-k-j.
+
+Result:
+
+28.22 GFLOP/s
+
+which matches gemm2:
+
+28.23 GFLOP/s
+
+That was a good control experiment.
+
+N=2048
+
+We also pushed beyond the ~12 MB total working set of N=1024.
+
+For the smaller block run:
+
+BLOCK	GFLOP/s
+8	5.03
+16	10.49
+32	12.90
+64	16.05
+128	~19.2
+
+Then the larger block experiment:
+
+BLOCK	GFLOP/s
+128	19.15
+256	20.20
+512	21.77
+1024	23.19
+2048	27.02
+
+Again:
+
+BLOCK=N
+
+won.
+
+gemm3 conclusion
+
+Simple square tiling with:
+
+ii → kk → jj
+
+did not beat untiled i-k-j.
+
+Smaller blocks actually hurt.
+
+Likely costs included:
+
+extra tile loops
+more loop setup
+shorter j loops
+more branching/bounds handling
+insufficient additional cache reusegemm3.cpp — V2: tiled ii → kk → jj
+
+Structure:
+
+ii
+  kk
+    jj
+      i
+        k
+          j
+
+with the same inner:
+
+C[i*N+j] += A[i*N+k] * B[k*N+j];
+
+The idea was to see whether square cache blocking improves on the already-fast i-k-j.
+
+N=1024
+BLOCK	GFLOP/s
+8	8.00
+16	12.23
+32	14.42
+64	19.94
+128	23.53
+1024	28.22
+
+This produced a very clear pattern:
+
+larger BLOCK → faster
+
+And:
+
+BLOCK = 1024 = N
+
+means essentially one tile, so it collapses back to ordinary i-k-j.
+
+Result:
+
+28.22 GFLOP/s
+
+which matches gemm2:
+
+28.23 GFLOP/s
+
+That was a good control experiment.
+
+N=2048
+
+We also pushed beyond the ~12 MB total working set of N=1024.
+
+For the smaller block run:
+
+BLOCK	GFLOP/s
+8	5.03
+16	10.49
+32	12.90
+64	16.05
+128	~19.2
+
+Then the larger block experiment:
+
+BLOCK	GFLOP/s
+128	19.15
+256	20.20
+512	21.77
+1024	23.19
+2048	27.02
+
+Again:
+
+BLOCK=N
+
+won.
+
+gemm3 conclusion
+
+Simple square tiling with:
+
+ii → kk → jj
+
+did not beat untiled i-k-j.
+
+Smaller blocks actually hurt.
+
+Likely costs included:
+
+extra tile loops
+more loop setup
+shorter j loops
+more branching/bounds handling
+insufficient additional cache reuse
  */

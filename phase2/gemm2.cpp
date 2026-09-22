@@ -155,4 +155,56 @@ N = 512 | median = 0.010672875 s | 25.15 GFLOP/s | checksum = 33619132.000
 N = 1024 | median = 0.077269708 s | 27.79 GFLOP/s | checksum = 268528384.000
 ➜  phase2 git:(main) 
 
+gemm2.cpp — V1: reordered i → k → j
+
+Core:
+
+for (i)
+    for (k) {
+
+        float a = A[i*N+k];
+
+        for (j)
+            C[i*N+j] += a * B[k*N+j];
+    }
+
+Now the inner loop has:
+
+A → one scalar reused
+B → contiguous
+C → contiguous
+Median results
+N	Time	GFLOP/s
+64	0.000059250 s	8.85
+128	0.000498250 s	8.42
+256	0.002917375 s	11.50
+512	0.010696291 s	25.10
+1024	0.076069042 s	28.23
+
+Compiler said:
+
+vectorized loop
+vectorization width: 4
+interleaved count: 4
+
+So the new memory pattern also made SIMD profitable.
+
+Speedup over gemm.cpp
+
+At N=1024:
+
+gemm.cpp   = 1.83 GFLOP/s
+gemm2.cpp  = 28.23 GFLOP/s
+
+About:
+
+15.4× faster
+
+without changing:
+
+O(N³)
+~2N³ FLOPs
+
+This has been the biggest optimization so far.
+
  */

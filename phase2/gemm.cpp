@@ -145,3 +145,56 @@ N = 1024 | median = 1.197425584 s | 1.79 GFLOP/s | checksum = 268528384.000
 ➜  phase2 git:(main) ✗ 
 
  */
+
+
+/*
+ gemm.cpp — V0: naive i → j → k
+
+Core structure:
+
+for (i)
+    for (j) {
+        float sum = 0;
+
+        for (k)
+            sum += A[i*N+k] * B[k*N+j];
+
+        C[i*N+j] = sum;
+    }
+
+Memory behavior:
+
+A[i*N+k] → contiguous
+B[k*N+j] → strided by N floats
+
+At N=1024, B jumps:
+
+1024 floats × 4 bytes = 4096 bytes
+
+every inner-loop iteration.
+
+Median results
+N	Time	GFLOP/s
+64	0.000319750 s	1.64
+128	0.002535125 s	1.65
+256	0.014929125 s	2.25
+512	0.135544167 s	1.98
+1024	1.175084375 s	1.83
+
+Compiler result for the important k loop:
+
+vectorization is not beneficial
+
+So:
+
+poor B locality
++
+reduction dependency on sum
++
+no SIMD vectorization
+V0 conclusion
+
+Baseline at N=1024:
+
+~1.83 GFLOP/s
+ */

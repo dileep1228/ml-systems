@@ -2,7 +2,11 @@
 stride
 stride_no_vec
 gemm
-gemm2
+gemm[0-9]*
+u_move
+!*.cpp
+!*.hpp
+!*.md
 bench
 *.o
 *.out
