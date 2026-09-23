@@ -73,6 +73,11 @@ traffic, and at the measured 62 GB/s that alone accounts for 69 ms of the
 
 ---
 
+`phase2_cpp_notes.md` covers the C++ the GEMM work made necessary — move
+semantics, RAII and smart pointers, memory layout and padding, alignment,
+aliasing and `__restrict`, lambdas, `constexpr`, templates and type traits —
+with a section connecting each one back to the matmul it came up in.
+
 `phase2_stride_cache_notes.md` is the full working record: every experiment,
 the reasoning at each step, the benchmarking mistakes, and the 22 questions that
 came up along the way with their answers.

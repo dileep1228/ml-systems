@@ -1,18 +1,17 @@
 #include <iostream>
 
-class Test {
-public:
-    Test() {
-        std::cout << "constructor\n";
-    }
-
-    ~Test() {
-        std::cout << "destructor\n";
-    }
+struct Vec4 {
+    float x;
+    float y;
+    float z;
+    float w;
 };
 
 int main() {
-    Test t;
+    std::cout << "sizeof(Vec4)  = " << sizeof(Vec4) << "\n";
+    std::cout << "alignof(Vec4) = " << alignof(Vec4) << "\n";
 
-    std::cout << "inside main\n";
+    Vec4 v;
+
+    std::cout << "&v = " << static_cast<void*>(&v) << "\n";
 }
